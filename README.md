@@ -1,107 +1,93 @@
-# Django Library Management System
+# Library Management System
 
-A database-driven university library project built with Django and SQLite.
-It supports member accounts, a normalized book catalogue, physical copies,
-loans, returns, reservations and fines, with separate Admin and User access.
+A web-based **Library Management System** developed using Django and SQLite to simplify and automate library operations. The application provides separate interfaces for administrators and users, making it easier to manage books, members, borrowing activities, reservations, and fines.
 
-## Requirements
+## Project Overview
 
-- Python 3.12 or later
-- Dependencies listed in `requirements.txt`
-- The project SQLite database with its existing `library_members` table
+The Library Management System is designed to manage the day-to-day activities of a university library through a centralized web application.
 
-## Setup (Windows PowerShell)
+Administrators can manage library resources and monitor transactions, while registered users can browse books, reserve books, and view their borrowing information.
 
-Run these commands from the directory containing `manage.py`:
+The system uses Django for backend development, SQLite for database management, and HTML, CSS, and JavaScript for the user interface.
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
+## Technologies Used
 
-The supplied local `db.sqlite3` contains the pre-existing unmanaged
-`library_members` table, including the existing member record and upload
-paths. Keep it when using the supplied data. A fresh clone without a database
-can run migrations: migration `0006` creates an empty compatible member table
-only if that table is absent. It leaves an existing table unchanged. To use
-the supplied member record, restore a verified database copy and its matching
-private uploads. Do not substitute
-`db_backup_before_removing_member.sqlite3`; it is an older backup with a
-different member table and records.
+| Technology | Purpose |
+|---|---|
+| Python | Backend programming |
+| Django | Web application framework |
+| SQLite | Database management |
+| HTML5 | Page structure |
+| CSS3 | Styling and layout |
+| JavaScript | Client-side functionality |
+| AJAX / Fetch API | Asynchronous data retrieval |
+| Git and GitHub | Version control and project hosting |
 
-For local development you may set configuration in the current PowerShell
-session before starting Django:
+## Key Features
 
-```powershell
-$env:DJANGO_SECRET_KEY = "replace-with-a-long-random-local-value"
-$env:DJANGO_DEBUG = "1"
-$env:DJANGO_ALLOWED_HOSTS = "localhost,127.0.0.1"
-```
+### 1. User Authentication and Role Management
+- User registration and login.
+- Secure authentication using Django.
+- Separate Admin and User roles.
+- Role-based access control.
 
-The settings file has a coursework-only fallback for the secret and debug
-mode. Never use that fallback when deploying the project.
+### 2. Book Management
+- Add, view, edit, and delete book records.
+- Manage authors and book categories.
+- Maintain individual physical book copies.
+- View book availability.
 
-Before applying migrations to a database with member data, make a separate
-copy and verify it. Then run:
+### 3. Member Management
+- Register and manage library members.
+- Store member details.
+- Upload profile photographs and ID card documents.
+- View member information.
 
-```powershell
-python manage.py migrate
-python manage.py check
-python manage.py runserver
-```
+### 4. Loan and Return Management
+- Issue books to registered members.
+- Record book borrowing and return details.
+- Track loan due dates.
+- Manage active and completed loans.
 
-Open <http://127.0.0.1:8000/>. Django's admin site is at
-<http://127.0.0.1:8000/admin/>. The project does not document or publish
-account passwords. Create a superuser with `python manage.py createsuperuser`
-when setting up a new authentication database, or assign an existing account
-to the `Admin` group using Django's admin site. Signup assigns new accounts
-to the `User` group.
+### 5. Reservation Management
+- Allow users to reserve books.
+- Track reservation status.
+- Process reservations in FIFO order (First In, First Out).
 
-## Roles and modules
+### 6. Fine Management
+- Identify overdue book returns.
+- Calculate fines based on overdue days and the configured daily fine rate.
+- Track unpaid and paid fines.
+- Update fine payment status.
 
-- **Admin:** manage books, authors, categories, physical copies and members;
-  issue and return books; process reservations; and manage fines.
-- **User:** search the catalogue, reserve books, view personal borrowing,
-  reservation and fine records, and update permitted profile details.
-- **Authentication and tracking:** Django sessions, role groups, server-side
-  access checks, page visit counts and a last-visit cookie.
-- **Uploads:** member ID cards and profile photos are stored under `media/`
-  and validated by type, content and file size.
-- **Live availability:** authenticated clients can request
-  `/api/books/<book_id>/availability/`; the catalogue uses Fetch to refresh
-  available-copy counts without reloading.
 
-## Database design
+## Technologies Used
 
-The circulation schema is described in [docs/database_design.md](docs/database_design.md),
-[docs/relational_schema.md](docs/relational_schema.md), and
-[docs/er_diagram.md](docs/er_diagram.md). The SQL demonstration is
-[database/sql_queries.sql](database/sql_queries.sql).
+| Technology | Purpose |
+|---|---|
+| Python | Backend programming |
+| Django | Web application framework |
+| SQLite | Database management |
+| HTML5 | Page structure |
+| CSS3 | Styling and layout |
+| JavaScript | Client-side functionality |
+| AJAX / Fetch API | Asynchronous data retrieval |
+| Git and GitHub | Version control and project hosting |
 
-The application models live in `djangoapp/models.py`. Migrations `0001` to
-`0003` are retained; migrations `0004` and `0005` add circulation tables and
-constraints without rebuilding the existing member table. The current
-borrowing period and fine rate are configured in `djangosite/settings.py` as
-`LIBRARY_BORROWING_DAYS` and `LIBRARY_FINE_DAILY_RATE`.
+## Database Design
 
-## Screenshots checklist
+The project uses a relational database structure to organize library information and maintain relationships between records.
 
-- Landing page and responsive navigation.
-- Login, signup and both role dashboards.
-- Book search, book detail and live availability count.
-- Admin book, author, category and physical-copy forms.
-- Member listing and member registration/edit forms with uploads.
-- Loan issue, return, overdue fine and reservation processing.
-- User personal details, borrowing history, reservations and fines.
-- Validation messages, empty states and the access-denied page.
+The main database entities include:
 
-## Development notes
+- **Library Members:** Stores member information.
+- **Book:** Stores book details.
+- **BookCopy:** Maintains individual physical copies of books.
+- **Loan:** Stores book issue and return transactions.
+- **Reservation:** Maintains book reservation records.
+- **Fine:** Stores overdue fine and payment information.
 
-- Use POST requests and CSRF tokens for state-changing browser actions.
-- Keep uploaded files and the SQLite database backed up separately.
-- The supplied `db.sqlite3` is development data. Do not publish real member
-  personal data, upload files, credentials or secret keys in a public repo.
-- Configure environment-specific secrets, debug mode and allowed hosts before
-  any deployment.
+
+
+
+
