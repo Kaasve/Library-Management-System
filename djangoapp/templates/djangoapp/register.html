@@ -1,0 +1,166 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Register member</title>
+    <link rel="stylesheet" href="{% static 'djangoapp/style.css' %}">
+</head>
+<body>
+
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+        <div class="site-heading">
+            <h1>Library Management System</h1>
+            <p>Explore Our Book Collection</p>
+        </div>
+
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">
+            Menu
+        </button>
+
+        <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'books' %}">Books</a>
+
+            {% if user.is_authenticated %}
+                {% if user.is_superuser %}
+                    <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+                    <a href="{% url 'register' %}">Register</a>
+                    <a href="{% url 'members' %}">Members</a>
+                    <a href="{% url 'loans' %}">Loans</a>
+                    <a href="{% url 'reservations' %}">Reservations</a>
+                    <a href="{% url 'fines' %}">Fines</a>
+                {% else %}
+                    {% for group in user.groups.all %}
+                        {% if group.name == "Admin" %}
+                            <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+                            <a href="{% url 'register' %}">Register</a>
+                            <a href="{% url 'members' %}">Members</a>
+                            <a href="{% url 'loans' %}">Loans</a>
+                            <a href="{% url 'reservations' %}">Reservations</a>
+                            <a href="{% url 'fines' %}">Fines</a>
+                        {% elif group.name == "User" %}
+                            <a href="{% url 'user_dashboard' %}">Dashboard</a>
+                            <a href="{% url 'personal_details' %}">My Details</a>
+                            <a href="{% url 'my_loans' %}">My Loans</a>
+                            <a href="{% url 'my_reservations' %}">My Reservations</a>
+                            <a href="{% url 'my_fines' %}">My Fines</a>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+
+                <form method="POST" action="{% url 'logout' %}" class="nav-action">
+                    {% csrf_token %}
+                    <button type="submit" class="button button-outline button-small">
+                        Logout
+                    </button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Login</a>
+                <a class="nav-signup" href="{% url 'signup' %}">Signup</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main id="main-content" class="page-shell">
+        {% if messages %}
+            <section class="messages" aria-live="polite">
+                {% for message in messages %}
+                    <p class="message {{ message.tags }}">
+                        {{ message }}
+                    </p>
+                {% endfor %}
+            </section>
+        {% endif %}
+
+        <header class="page-heading">
+            <div>
+                <p class="eyebrow">Membership</p>
+                <h1>Register a member</h1>
+                <p>
+                    Complete the details and upload the required member documents.
+                </p>
+            </div>
+        </header>
+
+        <section class="form-card">
+            <form class="form-layout" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div>
+                    <label for="id_name">Name</label>
+                    <input id="id_name" name="name" required maxlength="100">
+                </div>
+
+                <div>
+                    <label for="id_email">Email</label>
+                    <input id="id_email" name="email" type="email" required>
+                </div>
+
+                <div class="form-row">
+                    <div>
+                        <label for="id_phone">Phone</label>
+                        <input id="id_phone" name="phone" required maxlength="15">
+                    </div>
+                    <div>
+                        <label for="id_dob">Date of birth</label>
+                        <input id="id_dob" name="dob" type="date" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div>
+                        <label for="id_department">Department</label>
+                        <input id="id_department" name="department" required>
+                    </div>
+                    <div>
+                        <label for="id_membership">Membership type</label>
+                        <select id="id_membership" name="membership" required>
+                            <option value="">Choose type</option>
+                            <option>Student</option>
+                            <option>Faculty</option>
+                            <option>General</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="id_id_card">ID card</label>
+                    <input id="id_id_card" name="id_card" type="file" accept=".jpg,.jpeg,.png,.pdf" required>
+                    <small class="field-help">
+                        PDF, JPG, JPEG or PNG; maximum 5 MB.
+                    </small>
+                </div>
+
+                <div>
+                    <label for="id_profile_photo">Profile photo</label>
+                    <input id="id_profile_photo" name="profile_photo" type="file" accept=".jpg,.jpeg,.png" required>
+                    <small class="field-help">
+                        JPG, JPEG or PNG; maximum 2 MB.
+                    </small>
+                </div>
+
+                <div class="actions">
+                    <button class="button" type="submit">
+                        Register member
+                    </button>
+                    <a class="button button-secondary" href="{% url 'members' %}">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; 2026 Library Management System</p>
+        <p><a href="{% url 'books' %}">Explore the books</a></p>
+    </footer>
+
+    <script src="{% static 'djangoapp/main.js' %}" defer></script>
+</body>
+</html>

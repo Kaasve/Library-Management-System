@@ -1,0 +1,208 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fines</title>
+    <link rel="stylesheet" href="{% static 'djangoapp/style.css' %}">
+</head>
+<body>
+
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+        <div class="site-heading">
+            <h1>Library Management System</h1>
+            <p>Explore Our Book Collection</p>
+        </div>
+
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">
+            Menu
+        </button>
+
+        <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'books' %}">Books</a>
+
+            {% if user.is_authenticated %}
+                {% if user.is_superuser %}
+                    <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+                    <a href="{% url 'register' %}">Register</a>
+                    <a href="{% url 'members' %}">Members</a>
+                    <a href="{% url 'loans' %}">Loans</a>
+                    <a href="{% url 'reservations' %}">Reservations</a>
+                    <a href="{% url 'fines' %}">Fines</a>
+                {% else %}
+                    {% for group in user.groups.all %}
+                        {% if group.name == "Admin" %}
+                            <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+                            <a href="{% url 'register' %}">Register</a>
+                            <a href="{% url 'members' %}">Members</a>
+                            <a href="{% url 'loans' %}">Loans</a>
+                            <a href="{% url 'reservations' %}">Reservations</a>
+                            <a href="{% url 'fines' %}">Fines</a>
+                        {% elif group.name == "User" %}
+                            <a href="{% url 'user_dashboard' %}">Dashboard</a>
+                            <a href="{% url 'personal_details' %}">My Details</a>
+                            <a href="{% url 'my_loans' %}">My Loans</a>
+                            <a href="{% url 'my_reservations' %}">My Reservations</a>
+                            <a href="{% url 'my_fines' %}">My Fines</a>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+
+                <form method="POST" action="{% url 'logout' %}" class="nav-action">
+                    {% csrf_token %}
+                    <button type="submit" class="button button-outline button-small">
+                        Logout
+                    </button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Login</a>
+                <a class="nav-signup" href="{% url 'signup' %}">Signup</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main id="main-content" class="page-shell">
+        {% if messages %}
+            <section class="messages" aria-live="polite">
+                {% for message in messages %}
+                    <p class="message {{ message.tags }}">
+                        {{ message }}
+                    </p>
+                {% endfor %}
+            </section>
+        {% endif %}
+        <header class="page-heading">
+            <div>
+                <p class="eyebrow">
+                    Circulation
+                </p>
+                <h1>
+                    {% if mine %}
+                        My fines
+                    {% else %}
+                        Fines
+                    {% endif %}
+                </h1>
+                <p>
+                    Review fines recorded for overdue loans.
+                </p>
+            </div>
+            {% if request.session.role == 'Admin' %}
+                <a class="button" href="{% url 'fine_create' %}">
+                    Add fine
+                </a>
+            {% endif %}
+        </header>
+        <section class="panel">
+            {% if fines %}
+                <div class="table-tools">
+                    <label for="fine-filter">
+                        Find a fine
+                    </label>
+                    <input id="fine-filter" type="search" placeholder="Member, reason or status" data-filter-target="#fine-table">
+                </div>
+                <div class="table-wrap">
+                    <table id="fine-table">
+                        <thead>
+                            <tr>
+                                <th>
+                                    Member
+                                </th>
+                                <th>
+                                    Book
+                                </th>
+                                <th>
+                                    Amount
+                                </th>
+                                <th>
+                                    Reason
+                                </th>
+                                <th>
+                                    Status
+                                </th>
+                                <th>
+                                    Created
+                                </th>
+                                {% if request.session.role == 'Admin' %}
+                                    <th>
+                                        Actions
+                                    </th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fine in fines %}
+                                <tr>
+                                    <td>
+                                        {{ fine.loan.member.name }}
+                                    </td>
+                                    <td>
+                                        {{ fine.loan.copy.book.title }}
+                                    </td>
+                                    <td>
+                                        {{ fine.amount }}
+                                    </td>
+                                    <td>
+                                        {{ fine.reason }}
+                                    </td>
+                                    <td>
+                                        <span class="status {{ fine.payment_status }}">
+                                            {{ fine.get_payment_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {{ fine.created_at }}
+                                    </td>
+                                    {% if request.session.role == 'Admin' %}
+                                        <td>
+                                            <div class="actions-cell">
+                                                {% if fine.payment_status == 'unpaid' %}
+                                                    <form method="post" action="{% url 'fine_mark_paid' fine.fine_id %}" class="inline-form">
+                                                        {% csrf_token %}
+                                                        <button class="button button-secondary button-small" type="submit" data-confirm="Mark this fine as paid?">
+                                                            Mark paid
+                                                        </button>
+                                                    </form>
+                                                    <a class="button button-secondary button-small" href="{% url 'fine_edit' fine.fine_id %}">
+                                                        Edit
+                                                    </a>
+                                                    <form method="post" action="{% url 'fine_delete' fine.fine_id %}" class="inline-form">
+                                                        {% csrf_token %}
+                                                        <button class="button button-danger button-small" type="submit" data-confirm="Delete this unpaid fine?">
+                                                            Delete
+                                                        </button>
+                                                    </form>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <h2>
+                        No fines
+                    </h2>
+                    <p>
+                        Outstanding or paid fines will appear here when recorded.
+                    </p>
+                </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; 2026 Library Management System</p>
+        <p><a href="{% url 'books' %}">Explore the books</a></p>
+    </footer>
+
+    <script src="{% static 'djangoapp/main.js' %}" defer></script>
+</body>
+</html>

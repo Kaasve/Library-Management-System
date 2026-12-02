@@ -1,0 +1,325 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ book.title }}</title>
+    <link rel="stylesheet" href="{% static 'djangoapp/style.css' %}">
+</head>
+
+<body>
+
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <!-- Navigation -->
+    <header class="site-header">
+        <div class="site-heading">
+            <h1>Library Management System</h1>
+            <p>Explore Our Book Collection</p>
+        </div>
+
+        <button class="menu-toggle" type="button"
+                aria-expanded="false" aria-controls="primary-nav">
+            Menu
+        </button>
+
+        <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
+
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'books' %}">Books</a>
+
+            {% if user.is_authenticated %}
+
+                {% if user.is_superuser %}
+                    <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+                    <a href="{% url 'register' %}">Register</a>
+                    <a href="{% url 'members' %}">Members</a>
+                    <a href="{% url 'loans' %}">Loans</a>
+                    <a href="{% url 'reservations' %}">Reservations</a>
+                    <a href="{% url 'fines' %}">Fines</a>
+
+                {% else %}
+
+                    {% for group in user.groups.all %}
+
+                        {% if group.name == "Admin" %}
+                            <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+                            <a href="{% url 'register' %}">Register</a>
+                            <a href="{% url 'members' %}">Members</a>
+                            <a href="{% url 'loans' %}">Loans</a>
+                            <a href="{% url 'reservations' %}">Reservations</a>
+                            <a href="{% url 'fines' %}">Fines</a>
+
+                        {% elif group.name == "User" %}
+                            <a href="{% url 'user_dashboard' %}">Dashboard</a>
+                            <a href="{% url 'personal_details' %}">My Details</a>
+                            <a href="{% url 'my_loans' %}">My Loans</a>
+                            <a href="{% url 'my_reservations' %}">My Reservations</a>
+                            <a href="{% url 'my_fines' %}">My Fines</a>
+                        {% endif %}
+
+                    {% endfor %}
+
+                {% endif %}
+
+                <form method="POST" action="{% url 'logout' %}" class="nav-action">
+                    {% csrf_token %}
+                    <button type="submit" class="button button-outline button-small">
+                        Logout
+                    </button>
+                </form>
+
+            {% else %}
+
+                <a href="{% url 'login' %}">Login</a>
+                <a class="nav-signup" href="{% url 'signup' %}">Signup</a>
+
+            {% endif %}
+
+        </nav>
+    </header>
+
+    <!-- Main content -->
+    <main id="main-content" class="page-shell">
+
+        <!-- Messages -->
+        {% if messages %}
+            <section class="messages" aria-live="polite">
+                {% for message in messages %}
+                    <p class="message {{ message.tags }}">
+                        {{ message }}
+                    </p>
+                {% endfor %}
+            </section>
+        {% endif %}
+
+        <p class="eyebrow">
+            <a href="{% url 'books' %}">Books</a> / Details
+        </p>
+
+        <!-- Book information -->
+        <section class="panel">
+
+            <header class="page-heading">
+
+                <div>
+                    <h1>{{ book.title }}</h1>
+                </div>
+
+                <div class="availability-live"
+                     data-live-availability
+                     data-availability-url="{% url 'book_availability' book.book_id %}"
+                     aria-live="polite">
+
+                    <span data-availability-count>
+                        {{ available_copy_count }} available
+                    </span>
+
+                    <span class="status" data-availability-status>
+                        {% if available_copy_count > 0 %}
+                            Available
+                        {% else %}
+                            Unavailable
+                        {% endif %}
+                    </span>
+
+                    <noscript>
+                        {{ available_copy_count }} available
+                    </noscript>
+
+                </div>
+
+            </header>
+
+            <!-- Book details -->
+            <dl class="details-grid">
+
+                <dt>ISBN</dt>
+                <dd>{{ book.isbn }}</dd>
+
+                <dt>Publisher</dt>
+                <dd>{{ book.publisher }}</dd>
+
+                <dt>Published</dt>
+                <dd>{{ book.publication_year }}</dd>
+
+                <dt>Edition</dt>
+                <dd>
+                    {% if book.edition %}
+                        {{ book.edition }}
+                    {% else %}
+                        Not listed
+                    {% endif %}
+                </dd>
+
+                <dt>Language</dt>
+                <dd>{{ book.language }}</dd>
+
+            </dl>
+
+            <!-- User and Admin actions -->
+            <div class="actions">
+
+                {% if request.session.role == 'User' %}
+
+                    {% if available_copy_count > 0 %}
+
+                        <!-- Borrow when copies are available -->
+                        <form method="POST"
+                              action="{% url 'user_borrow_book' book.book_id %}">
+                            {% csrf_token %}
+
+                            <button type="submit" class="button"
+                                    data-confirm="Are you sure you want to borrow this book?">
+                                Borrow this book
+                            </button>
+                        </form>
+
+                    {% else %}
+
+                        <!-- Reserve when no copies are available -->
+                        <a class="button button-secondary"
+                           href="{% url 'reservation_create' book.book_id %}">
+                            Reserve this book
+                        </a>
+
+                        <p class="muted">
+                            All copies are currently borrowed.
+                            Reserve this book to join the waiting list.
+                        </p>
+
+                    {% endif %}
+
+                {% endif %}
+
+                {% if request.session.role == 'Admin' %}
+
+                    <a class="button button-secondary"
+                       href="{% url 'book_edit' book.book_id %}">
+                        Edit book
+                    </a>
+
+                    <a class="button button-secondary"
+                       href="{% url 'book_copy_create' book.book_id %}">
+                        Add physical copy
+                    </a>
+
+                    <form class="inline-form" method="POST"
+                          action="{% url 'book_delete' book.book_id %}">
+                        {% csrf_token %}
+
+                        <button class="button button-danger"
+                                type="submit"
+                                data-confirm="Delete this book? Copies linked to it prevent deletion.">
+                            Delete book
+                        </button>
+                    </form>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+        <!-- Physical copies -->
+        <section class="section panel">
+
+            <h2>Physical copies</h2>
+
+            {% if copies %}
+
+                <div class="table-wrap">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Copy ID</th>
+                                <th>Copy Number</th>
+                                <th>Status</th>
+
+                                {% if request.session.role == 'Admin' %}
+                                    <th>Actions</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for copy in copies %}
+
+                                <tr>
+
+                                    <td>{{ copy.copy_id }}</td>
+
+                                    <td>{{ copy.copy_number }}</td>
+
+                                    <td>
+                                        <span class="status {{ copy.status }}">
+                                            {{ copy.get_status_display }}
+                                        </span>
+                                    </td>
+
+                                    {% if request.session.role == 'Admin' %}
+
+                                        <td>
+                                            <div class="actions-cell">
+
+                                                <a href="{% url 'book_copy_edit' copy.copy_id %}">
+                                                    Edit
+                                                </a>
+
+                                                <form class="inline-form"
+                                                      method="POST"
+                                                      action="{% url 'book_copy_delete' copy.copy_id %}">
+                                                    {% csrf_token %}
+
+                                                    <button class="button button-danger button-small"
+                                                            type="submit"
+                                                            data-confirm="Delete this physical copy? Copies with loan history cannot be deleted.">
+                                                        Delete
+                                                    </button>
+
+                                                </form>
+
+                                            </div>
+                                        </td>
+
+                                    {% endif %}
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="empty-state">
+                    <p>No physical copies have been added.</p>
+                </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <p>&copy; 2026 Library Management System</p>
+        <p>
+            <a href="{% url 'books' %}">Explore the books</a>
+        </p>
+    </footer>
+
+    <script src="{% static 'djangoapp/main.js' %}" defer></script>
+
+</body>
+</html>

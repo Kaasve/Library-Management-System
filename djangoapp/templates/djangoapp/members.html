@@ -1,0 +1,208 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Members</title>
+    <link rel="stylesheet" href="{% static 'djangoapp/style.css' %}">
+</head>
+<body>
+
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+        <div class="site-heading">
+            <h1>Library Management System</h1>
+            <p>Explore Our Book Collection</p>
+        </div>
+
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">
+            Menu
+        </button>
+
+        <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'books' %}">Books</a>
+
+            {% if user.is_authenticated %}
+                {% if user.is_superuser %}
+                    <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+                    <a href="{% url 'register' %}">Register</a>
+                    <a href="{% url 'members' %}">Members</a>
+                    <a href="{% url 'loans' %}">Loans</a>
+                    <a href="{% url 'reservations' %}">Reservations</a>
+                    <a href="{% url 'fines' %}">Fines</a>
+                {% else %}
+                    {% for group in user.groups.all %}
+                        {% if group.name == "Admin" %}
+                            <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+                            <a href="{% url 'register' %}">Register</a>
+                            <a href="{% url 'members' %}">Members</a>
+                            <a href="{% url 'loans' %}">Loans</a>
+                            <a href="{% url 'reservations' %}">Reservations</a>
+                            <a href="{% url 'fines' %}">Fines</a>
+                        {% elif group.name == "User" %}
+                            <a href="{% url 'user_dashboard' %}">Dashboard</a>
+                            <a href="{% url 'personal_details' %}">My Details</a>
+                            <a href="{% url 'my_loans' %}">My Loans</a>
+                            <a href="{% url 'my_reservations' %}">My Reservations</a>
+                            <a href="{% url 'my_fines' %}">My Fines</a>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+
+                <form method="POST" action="{% url 'logout' %}" class="nav-action">
+                    {% csrf_token %}
+                    <button type="submit" class="button button-outline button-small">
+                        Logout
+                    </button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Login</a>
+                <a class="nav-signup" href="{% url 'signup' %}">Signup</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main id="main-content" class="page-shell">
+        {% if messages %}
+            <section class="messages" aria-live="polite">
+                {% for message in messages %}
+                    <p class="message {{ message.tags }}">
+                        {{ message }}
+                    </p>
+                {% endfor %}
+            </section>
+        {% endif %}
+        <header class="page-heading">
+            <div>
+                <p class="eyebrow">
+                    Administration
+                </p>
+                <h1>
+                    Members
+                </h1>
+                <p>
+                    Manage member records and their uploaded documents.
+                </p>
+            </div>
+            <a class="button" href="{% url 'register' %}">
+                Register member
+            </a>
+        </header>
+        <section class="panel">
+            <div class="table-tools">
+                <label for="member-filter">
+                    Find a member
+                </label>
+                <input id="member-filter" type="search" placeholder="Name, email or department" data-filter-target="#member-table">
+            </div>
+            {% if members %}
+                <div class="table-wrap">
+                    <table id="member-table">
+                        <thead>
+                            <tr>
+                                <th>
+                                    ID
+                                </th>
+                                <th>
+                                    Name
+                                </th>
+                                <th>
+                                    Email
+                                </th>
+                                <th>
+                                    Department
+                                </th>
+                                <th>
+                                    Membership
+                                </th>
+                                <th>
+                                    Documents
+                                </th>
+                                <th>
+                                    Actions
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for member in members %}
+                                <tr>
+                                    <td>
+                                        {{ member.id }}
+                                    </td>
+                                    <td>
+                                        {{ member.name }}
+                                    </td>
+                                    <td>
+                                        {{ member.email }}
+                                    </td>
+                                    <td>
+                                        {{ member.department }}
+                                    </td>
+                                    <td>
+                                        {{ member.membership }}
+                                    </td>
+                                    <td>
+                                        {% if member.id_card %}
+                                            <a href="{{ member.id_card.url }}" target="_blank" rel="noopener">
+                                                ID card
+                                            </a>
+                                        {% endif %}
+                                        {% if member.profile_photo %}
+                                            {% if member.id_card %}
+                                                 - 
+                                            {% endif %}
+                                            <a href="{{ member.profile_photo.url }}" target="_blank" rel="noopener">
+                                                Photo
+                                            </a>
+                                        {% endif %}
+                                        {% if not member.id_card and not member.profile_photo %}
+                                            <span class="muted">
+                                                None
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="actions-cell">
+                                            <a class="button button-secondary button-small" href="{% url 'edit_member' member.id %}">
+                                                Edit
+                                            </a>
+                                            <form class="inline-form" method="post" action="{% url 'delete_member' member.id %}">
+                                                {% csrf_token %}
+                                                <button class="button button-danger button-small" type="submit" data-confirm="Delete this member record?">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <h2>
+                        No members found
+                    </h2>
+                    <p>
+                        Register a member to get started.
+                    </p>
+                    <a class="button" href="{% url 'register' %}">
+                        Register member
+                    </a>
+                </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; 2026 Library Management System</p>
+        <p><a href="{% url 'books' %}">Explore the books</a></p>
+    </footer>
+
+    <script src="{% static 'djangoapp/main.js' %}" defer></script>
+</body>
+</html>

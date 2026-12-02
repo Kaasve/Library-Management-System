@@ -1,0 +1,205 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if mine %}My reservations{% else %}Reservations{% endif %}</title>
+    <link rel="stylesheet" href="{% static 'djangoapp/style.css' %}">
+</head>
+<body>
+
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+        <div class="site-heading">
+            <h1>Library Management System</h1>
+            <p>Explore Our Book Collection</p>
+        </div>
+
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">
+            Menu
+        </button>
+
+        <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'books' %}">Books</a>
+
+            {% if user.is_authenticated %}
+                {% if user.is_superuser %}
+                    <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+                    <a href="{% url 'register' %}">Register</a>
+                    <a href="{% url 'members' %}">Members</a>
+                    <a href="{% url 'loans' %}">Loans</a>
+                    <a href="{% url 'reservations' %}">Reservations</a>
+                    <a href="{% url 'fines' %}">Fines</a>
+                {% else %}
+                    {% for group in user.groups.all %}
+                        {% if group.name == "Admin" %}
+                            <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+                            <a href="{% url 'register' %}">Register</a>
+                            <a href="{% url 'members' %}">Members</a>
+                            <a href="{% url 'loans' %}">Loans</a>
+                            <a href="{% url 'reservations' %}">Reservations</a>
+                            <a href="{% url 'fines' %}">Fines</a>
+                        {% elif group.name == "User" %}
+                            <a href="{% url 'user_dashboard' %}">Dashboard</a>
+                            <a href="{% url 'personal_details' %}">My Details</a>
+                            <a href="{% url 'my_loans' %}">My Loans</a>
+                            <a href="{% url 'my_reservations' %}">My Reservations</a>
+                            <a href="{% url 'my_fines' %}">My Fines</a>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+
+                <form method="POST" action="{% url 'logout' %}" class="nav-action">
+                    {% csrf_token %}
+                    <button type="submit" class="button button-outline button-small">
+                        Logout
+                    </button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Login</a>
+                <a class="nav-signup" href="{% url 'signup' %}">Signup</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main id="main-content" class="page-shell">
+        {% if messages %}
+            <section class="messages" aria-live="polite">
+                {% for message in messages %}
+                    <p class="message {{ message.tags }}">
+                        {{ message }}
+                    </p>
+                {% endfor %}
+            </section>
+        {% endif %}
+        <header class="page-heading">
+            <div>
+                <p class="eyebrow">
+                    Circulation
+                </p>
+                <h1>
+                    {% if mine %}
+                        My reservations
+                    {% else %}
+                        Reservations
+                    {% endif %}
+                </h1>
+                <p>
+                    Track requests to borrow books in the collection.
+                </p>
+            </div>
+        </header>
+        <section class="panel">
+            {% if reservations %}
+                <div class="table-tools">
+                    <label for="reservation-filter">
+                        Find a reservation
+                    </label>
+                    <input id="reservation-filter" type="search" placeholder="Member, title or status" data-filter-target="#reservation-table">
+                </div>
+                <div class="table-wrap">
+                    <table id="reservation-table">
+                        <thead>
+                            <tr>
+                                {% if not mine %}
+                                    <th>
+                                        Member
+                                    </th>
+                                {% endif %}
+                                <th>
+                                    Book
+                                </th>
+                                <th>
+                                    Reserved
+                                </th>
+                                <th>
+                                    Expires
+                                </th>
+                                <th>
+                                    Status
+                                </th>
+                                {% if request.session.role == 'Admin' or mine %}
+                                    <th>
+                                        Actions
+                                    </th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for reservation in reservations %}
+                                <tr>
+                                    {% if not mine %}
+                                        <td>
+                                            {{ reservation.member.name }}
+                                        </td>
+                                    {% endif %}
+                                    <td>
+                                        {{ reservation.book.title }}
+                                    </td>
+                                    <td>
+                                        {{ reservation.reservation_date }}
+                                    </td>
+                                    <td>
+                                        {% if reservation.expiry_date %}{{ reservation.expiry_date }}{% else %}No expiry date{% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="status {{ reservation.reservation_status }}">
+                                            {{ reservation.get_reservation_status_display }}
+                                        </span>
+                                    </td>
+                                    {% if request.session.role == 'Admin' %}
+                                        <td>
+                                            {% if reservation.reservation_status == 'active' %}
+                                                <form method="post" action="{% url 'reservation_process' reservation.reservation_id %}" class="inline-form">
+                                                    {% csrf_token %}
+                                                    <button class="button button-secondary button-small" name="action" value="fulfilled" type="submit">
+                                                        Fulfill / issue
+                                                    </button>
+                                                    <button class="button button-secondary button-small" name="action" value="cancelled" type="submit">
+                                                        Cancel
+                                                    </button>
+                                                    <button class="button button-secondary button-small" name="action" value="expired" type="submit">
+                                                        Expire
+                                                    </button>
+                                                </form>
+                                            {% endif %}
+                                        </td>
+                                    {% elif mine and reservation.reservation_status == 'active' %}
+                                        <td>
+                                            <form method="post" action="{% url 'reservation_cancel' reservation.reservation_id %}" class="inline-form">
+                                                {% csrf_token %}
+                                                <button class="button button-secondary button-small" type="submit" data-confirm="Cancel your reservation?">
+                                                    Cancel
+                                                </button>
+                                            </form>
+                                        </td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <h2>
+                        No reservations
+                    </h2>
+                    <p>
+                        Reservation requests will appear here.
+                    </p>
+                </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; 2026 Library Management System</p>
+        <p><a href="{% url 'books' %}">Explore the books</a></p>
+    </footer>
+
+    <script src="{% static 'djangoapp/main.js' %}" defer></script>
+</body>
+</html>

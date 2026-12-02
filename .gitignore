@@ -1,0 +1,33 @@
+# Python bytecode and test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local Python environments
+.venv/
+venv/
+env/
+djangoproject/
+
+# Local databases, backups and database journals
+*.sqlite3*
+
+# Uploaded member documents and collected static output
+media/
+staticfiles/
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+
+# Editors, operating-system files and external shell cache
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Microsoft/
+*.log
