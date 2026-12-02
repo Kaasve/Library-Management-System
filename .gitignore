@@ -12,11 +12,12 @@ venv/
 env/
 djangoproject/
 
-# Local databases, backups and database journals
-*.sqlite3*
+# Local database backups and journals
+db_backup.sqlite3
+*.sqlite3-journal
 
-# Uploaded member documents and collected static output
-media/
+# Uploaded member documents
+# Keep media files in GitHub for the assignment
 staticfiles/
 
 # Local settings and credentials
